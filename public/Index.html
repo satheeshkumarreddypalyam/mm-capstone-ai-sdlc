@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Task Tracker</title></head>
+<body>
+  <h1>Task Tracker</h1>
+  <input id="title" placeholder="New task">
+  <button id="add">Add</button>
+  <ul id="list"></ul>
+  <script>
+    async function load() {
+      const tasks = await (await fetch('/tasks')).json();
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      tasks.forEach(t => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = t.title;
+        if (t.done) span.style.textDecoration = 'line-through';
+        const toggle = document.createElement('button');
+        toggle.textContent = 'Toggle';
+        toggle.onclick = async () => { await fetch('/tasks/' + t.id, { method: 'PATCH' }); load(); };
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = async () => { await fetch('/tasks/' + t.id, { method: 'DELETE' }); load(); };
+        li.append(span, ' ', toggle, ' ', del);
+        list.appendChild(li);
+      });
+    }
+    document.getElementById('add').onclick = async () => {
+      const title = document.getElementById('title').value;
+      await fetch('/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
+      document.getElementById('title').value = '';
+      load();
+    };
+    load();
+  </script>
+</body>
+</html>
