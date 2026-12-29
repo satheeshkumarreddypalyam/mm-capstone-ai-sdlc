@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "jest --runInBand",
+    "build": "node scripts/build.js",
     "e2e": "playwright test",
     "test:e2e": "playwright test"
   },
