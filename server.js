@@ -18,15 +18,21 @@ app.post('/tasks', (req, res) => {
   res.status(201).json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(info.lastInsertRowid));
 });
 
+function taskNotFound() {
+  return new ApiError(404, 'NOT_FOUND', 'Task not found', { field: 'id', reason: 'not_found' });
+}
+
 app.patch('/tasks/:id', (req, res) => {
   const id = validateTaskId(req.params.id);
-  db.prepare('UPDATE tasks SET done = 1 - done WHERE id = ?').run(id);
+  const info = db.prepare('UPDATE tasks SET done = 1 - done WHERE id = ?').run(id);
+  if (info.changes === 0) throw taskNotFound();
   res.json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
 });
 
 app.delete('/tasks/:id', (req, res) => {
   const id = validateTaskId(req.params.id);
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  const info = db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  if (info.changes === 0) throw taskNotFound();
   res.status(204).end();
 });
 
