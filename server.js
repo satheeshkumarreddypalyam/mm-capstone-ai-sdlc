@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const db = require('./db');
 const { ApiError, errorHandler } = require('./middleware/errorHandler');
-const { validateCreateTask, validateTaskId } = require('./middleware/validate');
+const { validateCreateTask, validateDueDate, validateTaskId } = require('./middleware/validate');
 
 const app = express();
 app.use(express.json());
@@ -13,8 +13,8 @@ app.get('/tasks', (req, res) => {
 });
 
 app.post('/tasks', (req, res) => {
-  const { title } = validateCreateTask(req.body);
-  const info = db.prepare('INSERT INTO tasks (title) VALUES (?)').run(title);
+  const { title, due_date } = validateCreateTask(req.body);
+  const info = db.prepare('INSERT INTO tasks (title, due_date) VALUES (?, ?)').run(title, due_date);
   res.status(201).json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(info.lastInsertRowid));
 });
 
@@ -42,9 +42,6 @@ function validatePatchTask(body = {}) {
   if (keys.length === 0) {
     throw invalidPatch('No fields to update', '_', 'empty_body');
   }
-  if (body.due_date !== undefined) {
-    throw invalidPatch('due_date is not supported yet', 'due_date', 'not_supported_yet');
-  }
 
   const changes = {};
   if (body.done !== undefined) {
@@ -56,6 +53,9 @@ function validatePatchTask(body = {}) {
   if (body.title !== undefined) {
     // Same title rules and errors as POST.
     changes.title = validateCreateTask({ title: body.title }).title;
+  }
+  if (body.due_date !== undefined) {
+    changes.due_date = validateDueDate(body.due_date);
   }
   return changes;
 }

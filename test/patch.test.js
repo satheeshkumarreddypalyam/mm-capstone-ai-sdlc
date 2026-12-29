@@ -88,7 +88,7 @@ test.each([
   ['a blank title', { title: '   ' }, 'title', 'required'],
   ['a non-string title', { title: 5 }, 'title', 'must_be_string'],
   ['a valid done beside a blank title', { done: true, title: ' ' }, 'title', 'required'],
-  ['due_date', { due_date: '2027-01-01' }, 'due_date', 'not_supported_yet'],
+  ['a valid done beside an invalid due_date', { done: true, due_date: 'tomorrow' }, 'due_date', 'invalid_date'],
   ['an array', [], 'body', 'must_be_object'],
 ])('%s returns 400 and changes nothing', async (name, body, field, reason) => {
   const res = await patch(body);
