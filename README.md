@@ -35,7 +35,7 @@ npm test      # run the Jest test suite
 
 ### PATCH note
 
-The server still **toggles** `done` on every `PATCH /tasks/:id` and ignores the request body, until MMCAP-6 ships. After that, it sets `done` from the body, for example `{"done": true}`. The UI already sends this body.
+PATCH /tasks/:id sets done from the body ({"done": true|false}). It is idempotent and no longer toggles.
 
 ## Errors
 

@@ -31,7 +31,7 @@ async function createTask(title) {
 }
 
 test('PATCH a missing id returns 404 NOT_FOUND', async () => {
-  const res = await request(temp.app).patch(`/tasks/${MISSING_ID}`);
+  const res = await request(temp.app).patch(`/tasks/${MISSING_ID}`).send({ done: true });
 
   expectTaskNotFound(res);
 });
@@ -54,15 +54,15 @@ test('DELETE an existing id returns 204 and removes the task', async () => {
   expect(list.body.map((t) => t.id)).not.toContain(task.id);
 });
 
-test('PATCH an existing id returns 200 and toggles done', async () => {
-  const task = await createTask('Toggle me');
+test('PATCH an existing id returns 200 and sets done', async () => {
+  const task = await createTask('Mark me');
   expect(task.done).toBe(0);
 
-  const first = await request(temp.app).patch(`/tasks/${task.id}`);
+  const first = await request(temp.app).patch(`/tasks/${task.id}`).send({ done: true });
   expect(first.status).toBe(200);
   expect(first.body.done).toBe(1);
 
-  const second = await request(temp.app).patch(`/tasks/${task.id}`);
+  const second = await request(temp.app).patch(`/tasks/${task.id}`).send({ done: false });
   expect(second.status).toBe(200);
   expect(second.body.done).toBe(0);
 });

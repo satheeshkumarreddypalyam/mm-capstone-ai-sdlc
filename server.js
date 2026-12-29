@@ -22,9 +22,50 @@ function taskNotFound() {
   return new ApiError(404, 'NOT_FOUND', 'Task not found', { field: 'id', reason: 'not_found' });
 }
 
+const PATCH_TASK_FIELDS = ['done', 'title', 'due_date'];
+
+function invalidPatch(message, field, reason) {
+  return new ApiError(400, 'VALIDATION_ERROR', message, { field, reason });
+}
+
+// Returns the columns to update and their values, or throws a 400 ApiError.
+function validatePatchTask(body = {}) {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw invalidPatch('Body must be a JSON object', 'body', 'must_be_object');
+  }
+
+  const keys = Object.keys(body);
+  const unknown = keys.find((key) => !PATCH_TASK_FIELDS.includes(key));
+  if (unknown !== undefined) {
+    throw invalidPatch(`Unknown field: ${unknown}`, unknown, 'not_allowed');
+  }
+  if (keys.length === 0) {
+    throw invalidPatch('No fields to update', '_', 'empty_body');
+  }
+  if (body.due_date !== undefined) {
+    throw invalidPatch('due_date is not supported yet', 'due_date', 'not_supported_yet');
+  }
+
+  const changes = {};
+  if (body.done !== undefined) {
+    if (typeof body.done !== 'boolean') {
+      throw invalidPatch('done must be a boolean', 'done', 'must_be_boolean');
+    }
+    changes.done = body.done ? 1 : 0;
+  }
+  if (body.title !== undefined) {
+    // Same title rules and errors as POST.
+    changes.title = validateCreateTask({ title: body.title }).title;
+  }
+  return changes;
+}
+
 app.patch('/tasks/:id', (req, res) => {
   const id = validateTaskId(req.params.id);
-  const info = db.prepare('UPDATE tasks SET done = 1 - done WHERE id = ?').run(id);
+  const changes = validatePatchTask(req.body);
+  // Column names come from the fixed list in validatePatchTask, never from the client.
+  const assignments = Object.keys(changes).map((column) => `${column} = ?`).join(', ');
+  const info = db.prepare(`UPDATE tasks SET ${assignments} WHERE id = ?`).run(...Object.values(changes), id);
   if (info.changes === 0) throw taskNotFound();
   res.json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
 });
