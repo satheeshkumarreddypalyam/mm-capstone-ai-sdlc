@@ -3,8 +3,22 @@ const path = require('path');
 const db = require('./db');
 const { ApiError, errorHandler } = require('./middleware/errorHandler');
 const { validateCreateTask, validateDueDate, validateTaskId } = require('./middleware/validate');
+const { requestLogger } = require('./middleware/requestLogger');
 
 const app = express();
+app.use(requestLogger);
+
+// No error envelope here. Registered before express.json() so that a bad request
+// body cannot produce one either.
+app.get('/health', (req, res) => {
+  try {
+    db.prepare('SELECT 1').get();
+  } catch {
+    return res.status(503).json({ status: 'degraded', db: 'down' });
+  }
+  res.json({ status: 'ok', db: 'up' });
+});
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
