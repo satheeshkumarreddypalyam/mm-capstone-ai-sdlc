@@ -2,9 +2,12 @@
 
 A small task tracker: an Express API backed by SQLite (`better-sqlite3`), with a plain HTML + `fetch` UI served from `public/`.
 
-## Requirements
+## Prerequisites
 
-Node.js 22 or later (`"engines": { "node": ">=22" }` in `package.json`).
+- **Node.js 22 or later** (`"engines": { "node": ">=22" }` in `package.json`).
+- **Visual Studio C++ Build Tools (Windows).** A clean install needs [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the **Desktop development with C++** workload, plus Python 3. `better-sqlite3` 13.2.0 ships a prebuilt Windows binary, but npm still runs `node-gyp rebuild` for it, and that step fails without the Build Tools.
+
+**Clean-install status:** on 2026-12-29, `npm ci --omit=dev` in a clean folder **failed** on the development machine (Node 26.15.0, npm 11.21.3, no Visual Studio). Deployment was verified from the repository folder, using its existing `node_modules`. A clean install has not been verified.
 
 ## Commands
 
@@ -12,6 +15,27 @@ Node.js 22 or later (`"engines": { "node": ">=22" }` in `package.json`).
 npm install   # install dependencies
 npm start     # start the server, then open http://localhost:3000
 npm test      # run the Jest test suite
+npm run build # create dist/task-tracker-<version>.zip
+```
+
+## Local deployment (Windows)
+
+Run this from the repository root:
+
+```powershell
+.\scripts\deploy-local.ps1
+```
+
+It checks for Node.js 22 or later, runs `npm install --omit=dev` in the repository, starts `server.js` on port 3000 with a temporary database, prints the `GET /health` response and stops the server. Port 3000 must be free.
+
+The script deploys from the repository, not from the zip that `npm run build` creates.
+
+It runs `npm install --omit=dev`, which removes dev dependencies, so run `npm install` again before `npm test` or `npm run e2e`.
+
+To leave the server running after the health check, add `-KeepRunning`. The script prints the URL, the process ID, the command to stop it and the temporary database folder, which you delete yourself after stopping.
+
+```powershell
+.\scripts\deploy-local.ps1 -KeepRunning
 ```
 
 ## Environment variables
