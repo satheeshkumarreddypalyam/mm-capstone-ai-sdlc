@@ -1,6 +1,8 @@
 const express = require('express');
 const path = require('path');
 const db = require('./db');
+const { ApiError, errorHandler } = require('./middleware/errorHandler');
+const { validateCreateTask, validateTaskId } = require('./middleware/validate');
 
 const app = express();
 app.use(express.json());
@@ -11,19 +13,28 @@ app.get('/tasks', (req, res) => {
 });
 
 app.post('/tasks', (req, res) => {
-  const info = db.prepare('INSERT INTO tasks (title) VALUES (?)').run(req.body.title);
+  const { title } = validateCreateTask(req.body);
+  const info = db.prepare('INSERT INTO tasks (title) VALUES (?)').run(title);
   res.status(201).json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(info.lastInsertRowid));
 });
 
 app.patch('/tasks/:id', (req, res) => {
-  db.prepare('UPDATE tasks SET done = 1 - done WHERE id = ?').run(req.params.id);
-  res.json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id));
+  const id = validateTaskId(req.params.id);
+  db.prepare('UPDATE tasks SET done = 1 - done WHERE id = ?').run(id);
+  res.json(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
 });
 
 app.delete('/tasks/:id', (req, res) => {
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(req.params.id);
+  const id = validateTaskId(req.params.id);
+  db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   res.status(204).end();
 });
+
+// Anything no route or static file handled.
+app.use((req, res, next) => {
+  next(new ApiError(404, 'NOT_FOUND', 'Route not found', { field: 'route', reason: 'not_found' }));
+});
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
