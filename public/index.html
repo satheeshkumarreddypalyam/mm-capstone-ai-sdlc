@@ -8,14 +8,28 @@
     <button id="retry">Retry</button>
   </div>
   <input id="title" placeholder="New task">
+  <input id="due-date" type="date" max="9999-12-31" aria-label="Due date">
   <button id="add">Add</button>
   <span id="title-error" role="alert" hidden>Title is required</span>
+  <span id="due-date-error" role="alert" hidden>Enter a complete date or leave it empty</span>
+  <div>
+    <input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+    <select id="status" aria-label="Filter by status">
+      <option value="">All</option>
+      <option value="true">Done</option>
+      <option value="false">Not done</option>
+    </select>
+  </div>
   <p id="empty" hidden>No tasks to show.</p>
   <ul id="list"></ul>
   <script>
     const titleInput = document.getElementById('title');
     const titleError = document.getElementById('title-error');
     const errorBanner = document.getElementById('error');
+    const dueInput = document.getElementById('due-date');
+    const dueError = document.getElementById('due-date-error');
+    const searchInput = document.getElementById('search');
+    const statusSelect = document.getElementById('status');
 
     // Resolves with the response, or throws an Error carrying the server's error.message.
     async function request(url, options) {
@@ -35,13 +49,28 @@
       errorBanner.hidden = false;
     }
 
+    // The list URL for the current search text and status filter.
+    function tasksUrl() {
+      const params = new URLSearchParams();
+      const q = searchInput.value.trim();
+      if (q !== '') params.set('q', q);
+      if (statusSelect.value !== '') params.set('done', statusSelect.value);
+      const query = params.toString();
+      return query ? '/tasks?' + query : '/tasks';
+    }
+
+    // Counts loads, so a slow reply cannot overwrite the result of a newer one.
+    let latestLoad = 0;
+
     async function load() {
+      const current = ++latestLoad;
       try {
-        const tasks = await (await request('/tasks')).json();
+        const tasks = await (await request(tasksUrl())).json();
+        if (current !== latestLoad) return;
         render(tasks);
         errorBanner.hidden = true;
       } catch (err) {
-        showError(err);
+        if (current === latestLoad) showError(err);
       }
     }
 
@@ -90,16 +119,37 @@
     document.getElementById('add').onclick = async () => {
       const title = titleInput.value.trim();
       titleError.hidden = title !== '';
-      if (title === '') return;
+      // A half-typed date has an empty value, so it would otherwise be dropped silently.
+      dueError.hidden = !dueInput.validity.badInput;
+      if (title === '' || dueInput.validity.badInput) return;
+      const task = { title };
+      if (dueInput.value !== '') task.due_date = dueInput.value;
       const added = await change('/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title })
+        body: JSON.stringify(task)
       });
-      // A failed add keeps the text so it can be sent again.
-      if (added) titleInput.value = '';
+      // A failed add keeps the input so it can be sent again.
+      if (added) {
+        titleInput.value = '';
+        dueInput.value = '';
+      }
     };
     titleInput.oninput = () => { titleError.hidden = true; };
+    dueInput.oninput = () => { dueError.hidden = true; };
+
+    // Search waits for a pause in typing; Enter searches at once.
+    let searchTimer;
+    searchInput.oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(load, 300);
+    };
+    searchInput.onkeydown = (event) => {
+      if (event.key !== 'Enter') return;
+      clearTimeout(searchTimer);
+      load();
+    };
+    statusSelect.onchange = load;
     document.getElementById('retry').onclick = load;
     load();
   </script>
