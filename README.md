@@ -26,8 +26,8 @@ npm test      # run the Jest test suite
 | Method and path     | Description                                              | Status |
 |---------------------|----------------------------------------------------------|--------|
 | `GET /tasks`        | List tasks, newest first                                 | Available |
-| `GET /tasks?done=`  | Filter by `done=true` or `done=false`                    | Planned (MMCAP-17); currently ignored |
-| `GET /tasks?q=`     | Case-insensitive substring search on the title           | Planned (MMCAP-17); currently ignored |
+| `GET /tasks?done=`  | Filter by `done=true` or `done=false`                    | Available |
+| `GET /tasks?q=`     | Case-insensitive substring search on the title           | Available |
 | `POST /tasks`       | Create a task from `{"title": "...", "due_date": "YYYY-MM-DD"}` (`due_date` optional); returns `201` | Available |
 | `PATCH /tasks/:id`  | Change `done`, `title` or `due_date` (see the note below) | Available |
 | `DELETE /tasks/:id` | Delete a task; returns `204`                             | Available |

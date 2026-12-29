@@ -8,8 +8,43 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Returns the WHERE conditions and their parameters, or throws a 400 ApiError.
+function parseTaskFilters({ done, q }) {
+  const conditions = [];
+  const params = [];
+
+  if (done !== undefined) {
+    if (done !== 'true' && done !== 'false') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'done must be true or false', {
+        field: 'done',
+        reason: 'must_be_true_or_false',
+      });
+    }
+    conditions.push('done = ?');
+    params.push(done === 'true' ? 1 : 0);
+  }
+
+  if (q !== undefined) {
+    // A repeated q arrives as an array.
+    if (typeof q !== 'string') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'q must be a string', { field: 'q', reason: 'must_be_string' });
+    }
+    const term = q.trim();
+    if (term !== '') {
+      // LIKE ignores case for ASCII letters, so the term needs no lowercasing.
+      conditions.push("LOWER(title) LIKE ? ESCAPE '\\'");
+      params.push(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
+    }
+  }
+
+  return { conditions, params };
+}
+
 app.get('/tasks', (req, res) => {
-  res.json(db.prepare('SELECT * FROM tasks ORDER BY id DESC').all());
+  const { conditions, params } = parseTaskFilters(req.query);
+  // Conditions are fixed strings; client values are only passed as parameters.
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  res.json(db.prepare(`SELECT * FROM tasks ${where} ORDER BY id DESC`).all(...params));
 });
 
 app.post('/tasks', (req, res) => {
