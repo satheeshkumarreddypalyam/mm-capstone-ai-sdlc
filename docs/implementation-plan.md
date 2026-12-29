@@ -220,7 +220,8 @@ Never push to `main` directly.
 2. `done` must be 0 or 1:
    - `CHECK (done IN (0,1))`
 3. `due_date` must be NULL or a valid ISO date string that SQLite recognizes as a date:
-   - `CHECK (due_date IS NULL OR (due_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(due_date) = due_date))`
+   - `CHECK (due_date IS NULL OR (due_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(due_date) IS due_date))`
+   - Use `IS`, not `=`: a NULL result from `date()` must fail the CHECK. `date()` returns NULL for values such as `2027-13-01`, so `=` would make the CHECK evaluate to NULL, which SQLite treats as passing.
 
 **Migration approach: table rebuild**
 - In `db.js` on startup, detect schema and constraints; if not compliant, run a migration transaction:

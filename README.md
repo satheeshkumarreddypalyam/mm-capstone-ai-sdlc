@@ -28,14 +28,20 @@ npm test      # run the Jest test suite
 | `GET /tasks`        | List tasks, newest first                                 | Available |
 | `GET /tasks?done=`  | Filter by `done=true` or `done=false`                    | Planned (MMCAP-17); currently ignored |
 | `GET /tasks?q=`     | Case-insensitive substring search on the title           | Planned (MMCAP-17); currently ignored |
-| `POST /tasks`       | Create a task from `{"title": "..."}`; returns `201`     | Available |
-| `PATCH /tasks/:id`  | Change a task's `done` state (see the note below)        | Available |
+| `POST /tasks`       | Create a task from `{"title": "...", "due_date": "YYYY-MM-DD"}` (`due_date` optional); returns `201` | Available |
+| `PATCH /tasks/:id`  | Change `done`, `title` or `due_date` (see the note below) | Available |
 | `DELETE /tasks/:id` | Delete a task; returns `204`                             | Available |
 | `GET /health`       | Service and database status                              | Planned (MMCAP-25); currently returns `404` |
 
 ### PATCH note
 
-PATCH /tasks/:id sets done from the body ({"done": true|false}). It is idempotent and no longer toggles.
+PATCH /tasks/:id sets the fields given in the body: `done` (`true` or `false`), `title` and `due_date`. It is idempotent and no longer toggles.
+
+### Due dates
+
+`due_date` is a real calendar date written as `YYYY-MM-DD`, or `null` when unset. Sending `null` in a PATCH clears it. Anything else returns `400` with reason `invalid_date`.
+
+On first start, an older database is rebuilt to add `due_date` and the data constraints. Titles are trimmed, blank titles become `Untitled`, and any `done` value other than `1` becomes `0`. Back up the file first if you need the original values.
 
 ## Errors
 
