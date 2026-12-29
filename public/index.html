@@ -3,35 +3,104 @@
 <head><meta charset="UTF-8"><title>Task Tracker</title></head>
 <body>
   <h1>Task Tracker</h1>
+  <div id="error" role="alert" hidden>
+    <span id="error-message"></span>
+    <button id="retry">Retry</button>
+  </div>
   <input id="title" placeholder="New task">
   <button id="add">Add</button>
+  <span id="title-error" role="alert" hidden>Title is required</span>
+  <p id="empty" hidden>No tasks to show.</p>
   <ul id="list"></ul>
   <script>
+    const titleInput = document.getElementById('title');
+    const titleError = document.getElementById('title-error');
+    const errorBanner = document.getElementById('error');
+
+    // Resolves with the response, or throws an Error carrying the server's error.message.
+    async function request(url, options) {
+      let res;
+      try {
+        res = await fetch(url, options);
+      } catch {
+        throw new Error('Could not reach the server');
+      }
+      if (res.ok) return res;
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error?.message || 'Request failed (' + res.status + ')');
+    }
+
+    function showError(err) {
+      document.getElementById('error-message').textContent = err.message;
+      errorBanner.hidden = false;
+    }
+
     async function load() {
-      const tasks = await (await fetch('/tasks')).json();
+      try {
+        const tasks = await (await request('/tasks')).json();
+        render(tasks);
+        errorBanner.hidden = true;
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    // Sends a change, then reloads the list. Resolves to false if the change failed.
+    async function change(url, options) {
+      try {
+        await request(url, options);
+      } catch (err) {
+        showError(err);
+        return false;
+      }
+      await load();
+      return true;
+    }
+
+    function render(tasks) {
       const list = document.getElementById('list');
-      list.innerHTML = '';
+      list.textContent = '';
+      document.getElementById('empty').hidden = tasks.length > 0;
       tasks.forEach(t => {
         const li = document.createElement('li');
         const span = document.createElement('span');
         span.textContent = t.title;
         if (t.done) span.style.textDecoration = 'line-through';
+        li.append(span);
+        if (t.due_date) {
+          const due = document.createElement('span');
+          due.textContent = 'Due: ' + t.due_date;
+          li.append(' ', due);
+        }
         const toggle = document.createElement('button');
         toggle.textContent = 'Toggle';
-        toggle.onclick = async () => { await fetch('/tasks/' + t.id, { method: 'PATCH' }); load(); };
+        toggle.onclick = () => change('/tasks/' + t.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ done: !t.done })
+        });
         const del = document.createElement('button');
         del.textContent = 'Delete';
-        del.onclick = async () => { await fetch('/tasks/' + t.id, { method: 'DELETE' }); load(); };
-        li.append(span, ' ', toggle, ' ', del);
+        del.onclick = () => change('/tasks/' + t.id, { method: 'DELETE' });
+        li.append(' ', toggle, ' ', del);
         list.appendChild(li);
       });
     }
+
     document.getElementById('add').onclick = async () => {
-      const title = document.getElementById('title').value;
-      await fetch('/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
-      document.getElementById('title').value = '';
-      load();
+      const title = titleInput.value.trim();
+      titleError.hidden = title !== '';
+      if (title === '') return;
+      const added = await change('/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      // A failed add keeps the text so it can be sent again.
+      if (added) titleInput.value = '';
     };
+    titleInput.oninput = () => { titleError.hidden = true; };
+    document.getElementById('retry').onclick = load;
     load();
   </script>
 </body>
