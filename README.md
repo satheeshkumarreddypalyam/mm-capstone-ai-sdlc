@@ -7,7 +7,7 @@ A small task tracker: an Express API backed by SQLite (`better-sqlite3`), with a
 - **Node.js 22 or later** (`"engines": { "node": ">=22" }` in `package.json`).
 - **Visual Studio C++ Build Tools (Windows).** A clean install needs [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the **Desktop development with C++** workload, plus Python 3. `better-sqlite3` 13.2.0 ships a prebuilt Windows binary, but npm still runs `node-gyp rebuild` for it, and that step fails without the Build Tools.
 
-**Clean-install status:** on 2026-12-29, `npm ci --omit=dev` in a clean folder **failed** on the development machine (Node 26.15.0, npm 11.21.3, no Visual Studio). Deployment was verified from the repository folder, using its existing `node_modules`. A clean install has not been verified.
+**Clean-install status:** on 2026-12-29, `npm ci --omit=dev` in a clean folder **failed** on this development machine (Node 26.15.0, npm 11.21.3, no Visual Studio). Deployment was verified from the repository folder, using its existing `node_modules`, not from the zip. A clean install has not been verified.
 
 ## Commands
 
@@ -26,7 +26,7 @@ Run this from the repository root:
 .\scripts\deploy-local.ps1
 ```
 
-It checks for Node.js 22 or later, runs `npm install --omit=dev` in the repository, starts `server.js` on port 3000 with a temporary database, prints the `GET /health` response and stops the server. Port 3000 must be free.
+It prints `node -v` and warns, without stopping, if the version is below 22. It then runs `npm install --omit=dev` in the repository, starts `server.js` on port 3000 with a temporary database, prints the `GET /health` response and stops the server. Port 3000 must be free.
 
 The script deploys from the repository, not from the zip that `npm run build` creates.
 

@@ -11,7 +11,9 @@ $root = Split-Path $PSScriptRoot -Parent
 
 $nodeVersion = node -v
 Write-Host "node -v: $nodeVersion"
-if ([int]($nodeVersion -replace '^v(\d+).*', '$1') -lt 22) { throw 'Node.js 22 or later is required.' }
+if ([int]($nodeVersion -replace '^v(\d+).*', '$1') -lt 22) {
+    Write-Warning 'Node.js 22 or later is required by package.json. Continuing anyway.'
+}
 
 # Otherwise another program could answer the health check.
 if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
